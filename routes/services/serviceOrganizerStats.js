@@ -110,6 +110,7 @@ const getOrganizerTransactions = async (organizerId, filters = {}) => {
               else: "$courseInfo.courseTitle",
             },
           },
+          customerId: { $ifNull: ["$customerInfo._id", "$userId"] },
           customerName: {
             $concat: [
               { $ifNull: ["$customerInfo.firstName", ""] },
@@ -604,6 +605,7 @@ const getOrganizerDashboardData = async (organizerId) => {
             bookingId: tx?.bookingId || `BNDY-${String(w._id).slice(-6).toUpperCase()}`,
             bookingType: w.type === "COURSE_SALE" ? "COURSE" : "EVENT",
             itemName: cleanItem,
+            customerId: cust?._id ? String(cust._id) : "",
             customerName: custName,
             customerEmail: cust?.email || "",
             customerAvatar: cust?.profileImage || "",
