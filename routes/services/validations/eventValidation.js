@@ -77,11 +77,12 @@ const ticketSchema = Joi.object({
 const createEventSchema = Joi.object({
     id: Joi.string().hex().length(24).optional(),
     isDraft: Joi.boolean().optional(),
-    eventTitle: Joi.string().trim().min(3).when(Joi.object({ isDraft: true, id: Joi.not().exist() }).unknown(), {
+    eventTitle: Joi.string().max(80).trim().min(3).when(Joi.object({ isDraft: true, id: Joi.not().exist() }).unknown(), {
         then: Joi.optional().allow("", null),
         otherwise: Joi.required(),
     }).messages({
         'string.min': 'The field must contain a minimum of 3 characters.',
+        'string.max': 'Event title must not exceed 80 characters.',
         'string.empty': 'Event title is required',
         'any.required': 'Event title is required',
     }),
@@ -90,13 +91,15 @@ const createEventSchema = Joi.object({
         otherwise: Joi.required(),
     }), // ObjectId as string
     posterImage: Joi.array().items(Joi.string().allow('', null)).optional(),
-    shortdesc: Joi.string().optional().allow(null, ""),
-    longdesc: Joi.string().trim().min(40).max(800).when(Joi.object({ isDraft: true, id: Joi.not().exist() }).unknown(), {
+    shortdesc: Joi.string().max(200).optional().allow(null, "").messages({
+        'string.max': 'Short introduction must not exceed 200 characters.',
+    }),
+    longdesc: Joi.string().max(2000).trim().min(40).when(Joi.object({ isDraft: true, id: Joi.not().exist() }).unknown(), {
         then: Joi.optional().allow(null, ""),
         otherwise: Joi.required(),
     }).messages({
-        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
-        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
+        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
+        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
         'string.empty': 'Detailed description is required',
         'any.required': 'Detailed description is required',
     }),
@@ -204,15 +207,18 @@ const getEventDetailsSchema = Joi.object({
 });
 
 const updateEventSchema = Joi.object({
-    eventTitle: Joi.string().trim().min(3).optional().messages({
+    eventTitle: Joi.string().max(80).trim().min(3).optional().messages({
         'string.min': 'The field must contain a minimum of 3 characters.',
+        'string.max': 'Event title must not exceed 80 characters.',
     }),
     eventCategory: Joi.string().hex().length(24).optional(),
     posterImage: Joi.array().items(Joi.string().allow('', null)).optional(),
-    shortdesc: Joi.string().optional().allow(null, ""),
-    longdesc: Joi.string().trim().min(40).max(800).optional().allow(null, "").messages({
-        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
-        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
+    shortdesc: Joi.string().max(200).optional().allow(null, "").messages({
+        'string.max': 'Short introduction must not exceed 200 characters.',
+    }),
+    longdesc: Joi.string().max(2000).trim().min(40).optional().allow(null, "").messages({
+        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
+        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
     }),
     venueName: Joi.string().trim().min(2).max(150).allow("", null).optional(),
     venueAddress: Joi.object({
