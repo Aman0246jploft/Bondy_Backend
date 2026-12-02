@@ -239,6 +239,7 @@ courseSchema.set("toJSON", {
 
 // Add index for $geoNear queries
 courseSchema.index({ venueAddress: "2dsphere" });
+courseSchema.index({ isDeleted: 1, isDraft: 1, status: 1, isFeatured: 1 });
 
 courseSchema.pre("save", function (next) {
   // Determine earliest startTime and latest endTime among batches

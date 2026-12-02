@@ -2196,23 +2196,25 @@ const getPublicOrganizers = async (req, res) => {
       };
     });
 
-    // If featured or promoted, sort promoted first, then verified/approved, then newest
-    if (featured === "1" || featured === "true" || featured === true || promoted === "1" || promoted === "true") {
-      formatted.sort((a, b) => {
-        if (a.isPromoted !== b.isPromoted) return b.isPromoted ? 1 : -1;
-        if (a.isApproved !== b.isApproved) return b.isApproved ? 1 : -1;
-        if (a.verified !== b.verified) return b.verified ? 1 : -1;
-        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-      });
-    }
+    // Sort promoted first, then verified/approved, then newest
+    formatted.sort((a, b) => {
+      if (a.isPromoted !== b.isPromoted) return b.isPromoted ? 1 : -1;
+      if (a.isApproved !== b.isApproved) return b.isApproved ? 1 : -1;
+      if (a.verified !== b.verified) return b.verified ? 1 : -1;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+
+    const parsedLimit = Number(req.query.limit);
+    const total = formatted.length;
+    const sliced = parsedLimit > 0 ? formatted.slice(0, parsedLimit) : formatted;
 
     return apiSuccessRes(
       HTTP_STATUS.OK,
       res,
       constantsMessage.USER_PROFILE_FETCHED_SUCCESSFULLY || "Organizers fetched successfully",
       {
-        organizers: formatted,
-        total: formatted.length,
+        organizers: sliced,
+        total,
       }
     );
   } catch (error) {

@@ -378,6 +378,7 @@ const UserSchema = new Schema(
 );
 
 UserSchema.index({ location: "2dsphere" }, { sparse: true });
+UserSchema.index({ roleId: 1, isDeleted: 1, isDisable: 1, isPromoted: 1 });
 
 UserSchema.pre("save", function (next) {
   this.wasNew = this.isNew;

@@ -171,6 +171,8 @@ eventSchema.set("toJSON", {
 
 // Create geospatial index for location-based queries
 eventSchema.index({ venueAddress: "2dsphere" });
+eventSchema.index({ isDeleted: 1, isDraft: 1, status: 1, isFeatured: 1 });
+eventSchema.index({ isDeleted: 1, isDraft: 1, addToSlider: 1, status: 1 });
 
 
 
