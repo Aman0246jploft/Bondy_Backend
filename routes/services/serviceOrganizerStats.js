@@ -594,7 +594,7 @@ const getOrganizerDashboardData = async (organizerId) => {
           const cust = tx?.userId;
           const cleanItem = w.description
             ? w.description.replace(/^(Ticket Sale:|Course Sale:)\s*/i, "")
-            : (w.type === "COURSE_SALE" ? "Сургалт" : "Эвент");
+            : (w.type === "COURSE_SALE" ? "Сургалт" : "Арга хэмжээ");
           const custName = cust
             ? `${cust.firstName || ""} ${cust.lastName || ""}`.trim()
             : "";

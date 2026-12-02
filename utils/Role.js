@@ -24,7 +24,7 @@ const refundPolicy = {
 
 const REFUND_POLICY_TRANSLATIONS = {
     Mongolian: {
-        "No Refund": "Буцаан олголтгүй",
+        "No Refund": "Төлбөр буцаахгүй",
         "1 Day Before": "1 хоногийн өмнө",
         "7 Days Before": "7 хоногийн өмнө",
     },
@@ -38,7 +38,7 @@ const REFUND_POLICY_TRANSLATIONS = {
 const CANCELLATION_REASONS_TRANSLATIONS = {
     Mongolian: {
         "Schedule conflict": "Цагийн хуваарь давхацсан",
-        "Event no longer relevant": "Үйл ажиллагаа шаардлагагүй болсон",
+        "Event no longer relevant": "Арга хэмжээ хамааралгүй болсон",
         "Found a better alternative": "Илүү дээр сонголт олсон",
         "Booked by mistake": "Санамсаргүй захиалсан",
         "Financial reasons": "Санхүүгийн шалтгаан",
@@ -50,6 +50,7 @@ const REFUND_POLICY_TO_ENGLISH = {
     "no refund": "No Refund",
     "1 day before": "1 Day Before",
     "7 days before": "7 Days Before",
+    "төлбөр буцаахгүй": "No Refund",
     "буцаан олголтгүй": "No Refund",
     "1 хоногийн өмнө": "1 Day Before",
     "7 хоногийн өмнө": "7 Days Before",
@@ -69,6 +70,7 @@ const getAllAllowedRefundPolicies = () => {
     return [
         ...Object.values(refundPolicy),
         ...Object.values(REFUND_POLICY_TRANSLATIONS.Mongolian),
+        "буцаан олголтгүй",
         "буцаалтгүй",
         "буцаалт байхгүй",
         "буцаан олголт байхгүй",
@@ -152,26 +154,26 @@ const walletTransactionType = {
 
 const WALLET_TYPE_TRANSLATIONS = {
     Mongolian: {
-        "TICKET_SALE": "Тасалбар борлуулалт",
-        "COURSE_SALE": "Сургалт борлуулалт",
+        "TICKET_SALE": "Тасалбарын борлуулалт",
+        "COURSE_SALE": "Сургалтын борлуулалт",
         "PURCHASE": "Худалдан авалт",
-        "PAYOUT_REQUEST": "Төлбөрийн хүсэлт",
-        "PAYOUT_REJECTED": "Төлбөр буцаагдсан",
-        "REFUND": "Буцаан олголт",
+        "PAYOUT_REQUEST": "Орлого авах хүсэлт",
+        "PAYOUT_REJECTED": "Шилжүүлсэн орлогыг буцаасан",
+        "REFUND": "Буцаалт",
         "CANCELLATION_DEDUCTION": "Цуцлалтын суутгал",
-        "ADJUSTMENT": "Зохицуулалт",
-        "REFERRAL": "Урилгын шагнал",
-        "Ticket Sale": "Тасалбар борлуулалт",
-        "Course Sale": "Сургалт борлуулалт",
+        "ADJUSTMENT": "Залруулга",
+        "REFERRAL": "Урилгын урамшуулал",
+        "Ticket Sale": "Тасалбарын борлуулалт",
+        "Course Sale": "Сургалтын борлуулалт",
         "Purchase": "Худалдан авалт",
-        "Payout Request": "Төлбөрийн хүсэлт",
-        "Payout Refunded": "Төлбөр буцаагдсан",
+        "Payout Request": "Орлого авах хүсэлт",
+        "Payout Refunded": "Шилжүүлсэн орлогыг буцаасан",
         "Payout Rejected": "Төлбөр буцаагдсан",
-        "Refund": "Буцаан олголт",
+        "Refund": "Буцаалт",
         "Cancellation Deduction": "Цуцлалтын суутгал",
-        "Adjustment": "Зохицуулалт",
-        "Referral": "Урилгын шагнал",
-        "Referral Reward": "Урилгын шагнал",
+        "Adjustment": "Залруулга",
+        "Referral": "Урилга",
+        "Referral Reward": "Урилгын урамшуулал",
         "PROMOTION": "Сурталчилгаа",
         "Promotion": "Сурталчилгаа",
     },
@@ -229,31 +231,31 @@ const translateWalletDescription = (description, language = "English") => {
         if (desc === "Booking cancelled") return "Захиалга цуцлагдсан";
         if (desc === "No reason provided") return "Шалтгаан тодорхойгүй";
         if (desc === "No notes") return "Тэмдэглэлгүй";
-        if (desc === "Unknown Event") return "Тодорхойгүй арга хэмжээ";
+        if (desc === "Unknown Event") return "Үл мэдэгдэх арга хэмжээ";
         if (desc === "Unknown Course") return "Тодорхойгүй сургалт";
 
         if (desc.startsWith("Ticket Sale: ")) {
-            return "Тасалбар борлуулалт: " + desc.slice(13);
+            return "Тасалбарын борлуулалт: " + desc.slice(13);
         }
         if (desc.startsWith("Course Sale: ")) {
-            return "Сургалт борлуулалт: " + desc.slice(13);
+            return "Сургалтын борлуулалт: " + desc.slice(13);
         }
         if (desc.startsWith("Event: ")) {
             const rest = desc.slice(7);
-            return "Арга хэмжээ: " + (rest === "Unknown Event" ? "Тодорхойгүй арга хэмжээ" : rest);
+            return "Арга хэмжээ: " + (rest === "Unknown Event" ? "Үл мэдэгдэх арга хэмжээ" : rest);
         }
         if (desc.startsWith("Course: ")) {
             const rest = desc.slice(8);
             return "Сургалт: " + (rest === "Unknown Course" ? "Тодорхойгүй сургалт" : rest);
         }
         if (desc.startsWith("Payout Request of ")) {
-            return "Төлбөрийн хүсэлт: ₮" + desc.slice(18);
+            return "Орлого авах хүсэлт: ₮" + desc.slice(18);
         }
         if (desc.startsWith("Payout request of ")) {
-            return "Төлбөрийн хүсэлт: ₮" + desc.slice(18);
+            return "Орлого авах хүсэлт: ₮" + desc.slice(18);
         }
         if (desc.startsWith("Payout Request: ")) {
-            return "Төлбөрийн хүсэлт: " + desc.slice(16);
+            return "Орлого авах хүсэлт: " + desc.slice(16);
         }
         if (desc.startsWith("Payout rejected: ")) {
             const rest = desc.slice(17);
@@ -272,27 +274,42 @@ const translateWalletDescription = (description, language = "English") => {
             return "Цуцлалтын суутгал: " + (rest === "Booking cancelled" ? "Захиалга цуцлагдсан" : rest);
         }
         if (desc.startsWith("Referral Reward: ")) {
-            return "Урилгын шагнал: " + desc.slice(17);
+            return "Урилгын урамшуулал: " + desc.slice(17);
         }
-        if (desc === "Referral Reward" || desc === "Referral") {
-            return "Урилгын шагнал";
+        if (desc === "Referral Reward") {
+            return "Урилгын урамшуулал";
+        }
+        if (desc === "Referral") {
+            return "Урилга";
         }
         return desc;
     } else {
         let desc = description;
+        if (desc.startsWith("Тасалбарын борлуулалт: ")) {
+            return "Ticket Sale: " + desc.slice(23);
+        }
         if (desc.startsWith("Тасалбар борлуулалт: ")) {
             return "Ticket Sale: " + desc.slice(21);
+        }
+        if (desc.startsWith("Сургалтын борлуулалт: ")) {
+            return "Course Sale: " + desc.slice(22);
         }
         if (desc.startsWith("Сургалт борлуулалт: ")) {
             return "Course Sale: " + desc.slice(20);
         }
         if (desc.startsWith("Арга хэмжээ: ")) {
             const rest = desc.slice(13);
-            return "Event: " + (rest === "Тодорхойгүй арга хэмжээ" ? "Unknown Event" : rest);
+            return "Event: " + (rest === "Үл мэдэгдэх арга хэмжээ" || rest === "Тодорхойгүй арга хэмжээ" ? "Unknown Event" : rest);
         }
         if (desc.startsWith("Сургалт: ")) {
             const rest = desc.slice(9);
             return "Course: " + (rest === "Тодорхойгүй сургалт" ? "Unknown Course" : rest);
+        }
+        if (desc.startsWith("Орлого авах хүсэлт: ₮")) {
+            return "Payout Request of " + desc.slice(21);
+        }
+        if (desc.startsWith("Орлого авах хүсэлт: ")) {
+            return "Payout Request: " + desc.slice(20);
         }
         if (desc.startsWith("Төлбөрийн хүсэлт: ₮")) {
             return "Payout Request of " + desc.slice(19);
@@ -312,11 +329,17 @@ const translateWalletDescription = (description, language = "English") => {
             const rest = desc.slice(19);
             return "Cancellation Deduction: " + (rest === "Захиалга цуцлагдсан" ? "Booking cancelled" : rest);
         }
+        if (desc.startsWith("Урилгын урамшуулал: ")) {
+            return "Referral Reward: " + desc.slice(20);
+        }
         if (desc.startsWith("Урилгын шагнал: ")) {
             return "Referral Reward: " + desc.slice(16);
         }
-        if (desc === "Урилгын шагнал") {
+        if (desc === "Урилгын урамшуулал" || desc === "Урилгын шагнал") {
             return "Referral Reward";
+        }
+        if (desc === "Урилга") {
+            return "Referral";
         }
         return desc;
     }
