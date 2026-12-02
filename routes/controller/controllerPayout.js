@@ -105,7 +105,7 @@ const getOrganizerEarnings = async (req, res) => {
     const minPayoutSetting = await GlobalSetting.findOne({
       key: "MIN_PAYOUT_CONFIG",
     });
-    const minPayout = minPayoutSetting ? Number(minPayoutSetting.value) : 1000;
+    const minPayout = Math.max(10000, minPayoutSetting ? Number(minPayoutSetting.value) || 10000 : 10000);
 
     // Build quick lookup for linked payouts
     const payoutMap = new Map();
@@ -381,13 +381,13 @@ const requestPayout = async (req, res) => {
     const minPayoutSetting = await GlobalSetting.findOne({
       key: "MIN_PAYOUT_CONFIG",
     });
-    const minPayout = minPayoutSetting ? Number(minPayoutSetting.value) : 1000;
+    const minPayout = Math.max(10000, minPayoutSetting ? Number(minPayoutSetting.value) || 10000 : 10000);
 
     if (amount < minPayout) {
       return apiErrorRes(
         HTTP_STATUS.BAD_REQUEST,
         res,
-        constantsMessage.MINIMUM_PAYOUT_AMOUNT_IS_X,
+        `${constantsMessage.MINIMUM_PAYOUT_AMOUNT_IS_X}${minPayout.toLocaleString()}`,
       );
     }
 

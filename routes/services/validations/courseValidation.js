@@ -20,23 +20,26 @@ const batchSchema = Joi.object({
 
 const createCourseSchema = Joi.object({
     isDraft: Joi.boolean().optional(),
-    courseTitle: Joi.string().trim().min(3).when('isDraft', {
+    courseTitle: Joi.string().max(80).trim().min(3).when('isDraft', {
         is: true,
         then: Joi.optional().allow("", null),
         otherwise: Joi.required(),
     }).messages({
         'string.min': 'The field must contain a minimum of 3 characters.',
+        'string.max': 'Course title must not exceed 80 characters.',
         'string.empty': 'Course title is required',
         'any.required': 'Course title is required',
     }),
-    shortdesc: Joi.string().optional().allow(null, ""),
-    longdesc: Joi.string().trim().min(40).max(800).when('isDraft', {
+    shortdesc: Joi.string().max(200).optional().allow(null, "").messages({
+        'string.max': 'Short introduction must not exceed 200 characters.',
+    }),
+    longdesc: Joi.string().max(2000).trim().min(40).when('isDraft', {
         is: true,
         then: Joi.optional().allow(null, ""),
         otherwise: Joi.required(),
     }).messages({
-        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
-        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
+        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
+        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
         'string.empty': 'Detailed description is required',
         'any.required': 'Detailed description is required',
     }),
@@ -166,13 +169,16 @@ const updateCourseParamsSchema = Joi.object({
 
 const updateCourseSchema = Joi.object({
     isDraft: Joi.boolean().optional(),
-    courseTitle: Joi.string().trim().min(3).optional().messages({
+    courseTitle: Joi.string().max(80).trim().min(3).optional().messages({
         'string.min': 'The field must contain a minimum of 3 characters.',
+        'string.max': 'Course title must not exceed 80 characters.',
     }),
-    shortdesc: Joi.string().optional().allow(null, ""),
-    longdesc: Joi.string().trim().min(40).max(800).optional().allow(null, "").messages({
-        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
-        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 800 characters.',
+    shortdesc: Joi.string().max(200).optional().allow(null, "").messages({
+        'string.max': 'Short introduction must not exceed 200 characters.',
+    }),
+    longdesc: Joi.string().max(2000).trim().min(40).optional().allow(null, "").messages({
+        'string.min': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
+        'string.max': 'The field must contain a minimum of 40 characters and a maximum of 2000 characters.',
     }),
     whatYouWillLearn: Joi.string().optional().allow(null, ""),
     courseCategory: Joi.string().hex().length(24).optional().allow(null, ""),

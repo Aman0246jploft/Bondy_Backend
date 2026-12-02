@@ -21,7 +21,7 @@ mongoose
     try {
       await GlobalSetting.findOneAndUpdate(
         { key: "MIN_PAYOUT_CONFIG" },
-        { $setOnInsert: { key: "MIN_PAYOUT_CONFIG", value: "1000", description: "Minimum payout amount allowed for organizers (e.g. 1000)" } },
+        { $setOnInsert: { key: "MIN_PAYOUT_CONFIG", value: "10000", description: "Minimum payout amount allowed for organizers (e.g. 10000)" } },
         { upsert: true, new: true }
       );
       await GlobalSetting.findOneAndUpdate(
