@@ -13,7 +13,7 @@ const {
   capitalizeWords,
 } = require("../../utils/globalFunction");
 const moment = require("moment-timezone");
-const { formatDateTimeByTimezone, adjustEventDateTime, getMappedTimeZone } = require("../../utils/timezoneHelper");
+const { formatDateTimeByTimezone, adjustEventDateTime, getMappedTimeZone, getUlaanbaatarWeekendWindow } = require("../../utils/timezoneHelper");
 const {
   createCourseSchema,
   getCoursesSchema,
@@ -481,22 +481,15 @@ const getCourses = async (req, res) => {
             ]
           });
           break;
-        case "thisweekend":
-          const tW = moment.tz(mappedTz);
-          const currentDay = tW.day();
-          const SaturdayOffset = currentDay === 0 ? -1 : 6 - currentDay;
-          const startOfWeekendMoment = tW.clone().add(SaturdayOffset, 'days').startOf('day');
-          const startOfWeekend = startOfWeekendMoment.toDate();
-          const endOfWeekend = startOfWeekendMoment.clone().add(1, 'days').endOf('day').toDate();
-          timeConditions.push({
-            startDate: { $lte: endOfWeekend },
-            $or: [
-              { endDate: { $gte: startOfWeekend } },
-              { endDate: null },
-              { endDate: { $exists: false } }
-            ]
+        case "thisweekend": {
+          const { startDateQuery } = getUlaanbaatarWeekendWindow();
+          timeConditions.push({ startDate: startDateQuery });
+          query.$and = query.$and || [];
+          query.$and.push({
+            status: { $nin: [eventStatus.PAST, "Cancelled"] },
           });
           break;
+        }
         case "thismonth":
           const startOfMonth = moment.tz(mappedTz).startOf('month').toDate();
           const endOfMonth = moment.tz(mappedTz).endOf('month').toDate();
@@ -1109,15 +1102,17 @@ const getCourses = async (req, res) => {
               : filters.includes("draft")
                 ? { updatedAt: -1 }
                 : { isFeatured: -1, startDate: 1, createdAt: -1 };
-        courses = await Course.find(query)
-          .populate("courseCategory")
-          .populate("createdBy", "firstName lastName profileImage isVerified")
-          .populate("activePromotionPackage")
-          .sort(sortOrder)
-          .skip(skip)
-          .limit(parseInt(limit))
-          .lean();
-        totalCount = await Course.countDocuments(query);
+        [courses, totalCount] = await Promise.all([
+          Course.find(query)
+            .populate("courseCategory")
+            .populate("createdBy", "firstName lastName profileImage isVerified")
+            .populate("activePromotionPackage")
+            .sort(sortOrder)
+            .skip(skip)
+            .limit(parseInt(limit))
+            .lean(),
+          Course.countDocuments(query),
+        ]);
       }
     }
 
@@ -1264,7 +1259,8 @@ const getCourses = async (req, res) => {
 
 
 
-    const formattedCourses = courses.map((course) => {
+    let formattedCourses = courses.map((course) => {
+      const rawStartDate = course.startDate;
       const displayTimeZone = course.timeZone;
       if (displayTimeZone) {
         if (course.startDate) {
@@ -1510,7 +1506,28 @@ const getCourses = async (req, res) => {
         totalRevenue,
         totalEnrollments: actualBooked,
         capacitypersession: course.batches && course.batches.length > 0 ? (course.batches[0].seats || 0) : 0,
+        _weekendCutOffPassed:
+          Boolean(course.bookingCutOff) &&
+          Array.isArray(course.batches) &&
+          course.batches.length > 0 &&
+          course.batches.every((b) => b.status === "Cancelled" || b.isFull || isBatchCutOff({ ...course, startDate: rawStartDate }, b)),
       };
+    });
+
+    if (filters.includes("thisweekend")) {
+      const preFilterCount = formattedCourses.length;
+      formattedCourses = formattedCourses.filter((c) => {
+        const st = String(c.status || "").toLowerCase();
+        if (["past", "cancelled", "completed", "expired"].includes(st)) return false;
+        if (c.sessionStatus === "PAST") return false;
+        if (c.totalSeats > 0 && c.leftSeats <= 0) return false;
+        if (c._weekendCutOffPassed) return false;
+        return true;
+      });
+      totalCount = Math.max(0, totalCount - (preFilterCount - formattedCourses.length));
+    }
+    formattedCourses.forEach((c) => {
+      delete c._weekendCutOffPassed;
     });
 
     const grandTotalRevenue = formattedCourses.reduce(

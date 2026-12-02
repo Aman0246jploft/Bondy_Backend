@@ -25,7 +25,7 @@ const {
   capitalizeWords,
 } = require("../../utils/globalFunction");
 const moment = require("moment-timezone");
-const { formatDateTimeByTimezone, adjustEventDateTime, getMappedTimeZone } = require("../../utils/timezoneHelper");
+const { formatDateTimeByTimezone, adjustEventDateTime, getMappedTimeZone, getUlaanbaatarWeekendWindow } = require("../../utils/timezoneHelper");
 const {
   createEventSchema,
   getEventsSchema,
@@ -720,28 +720,22 @@ const getEvents = async (req, res) => {
         simpleQuery.createdBy = { $ne: new mongoose.Types.ObjectId(loginUser) };
       }
 
-      const events = await Event.find(simpleQuery)
-        .populate("eventCategory")
-        .populate("createdBy", "firstName lastName profileImage isVerified")
-        .populate("activePromotionPackage")
-        .sort({ startDate: 1, endDate: 1, fetcherEvent: -1, isFeatured: -1 })
-        .limit(simpleLimit)
-        .lean();
-      const totalCount = await Event.countDocuments(simpleQuery);
+      const [events, totalCount] = await Promise.all([
+        Event.find(simpleQuery)
+          .populate("eventCategory")
+          .populate("createdBy", "firstName lastName profileImage isVerified")
+          .populate("activePromotionPackage")
+          .sort({ startDate: 1, endDate: 1, fetcherEvent: -1, isFeatured: -1 })
+          .limit(simpleLimit)
+          .lean(),
+        Event.countDocuments(simpleQuery),
+      ]);
 
       const bookedEventIds = new Set();
-      if (loginUser && events.length > 0) {
-        const bookings = await Transaction.find({
-          userId: loginUser,
-          eventId: { $in: events.map((e) => e._id) },
-          status: "PAID",
-        }).select("eventId");
-        bookings.forEach((b) => bookedEventIds.add(b.eventId.toString()));
-      }
-
       const bookedMap = new Map();
       const pendingMap = new Map();
       if (events.length > 0) {
+        const eventIds = events.map((e) => e._id);
         const cancelledEventIds = events
           .filter((e) => String(e.status || "").toLowerCase() === "cancelled")
           .map((e) => e._id);
@@ -765,18 +759,28 @@ const getEvents = async (req, res) => {
           });
         }
 
-        if (matchCriteria.length > 0) {
-          const bookingsObj = await Transaction.aggregate([
-            { $match: { $or: matchCriteria } },
-            { $group: { _id: "$eventId", bookedQty: { $sum: "$qty" } } },
-          ]);
-          bookingsObj.forEach((b) => bookedMap.set(b._id.toString(), b.bookedQty));
-        }
-
-        const pendingObj = await Transaction.aggregate([
-          { $match: { eventId: { $in: events.map((e) => e._id) }, status: "PENDING", bookingType: "EVENT" } },
-          { $group: { _id: "$eventId", pendingQty: { $sum: "$qty" } } },
+        const [bookings, bookingsObj, pendingObj] = await Promise.all([
+          loginUser
+            ? Transaction.find({
+                userId: loginUser,
+                eventId: { $in: eventIds },
+                status: "PAID",
+              }).select("eventId")
+            : Promise.resolve([]),
+          matchCriteria.length > 0
+            ? Transaction.aggregate([
+                { $match: { $or: matchCriteria } },
+                { $group: { _id: "$eventId", bookedQty: { $sum: "$qty" } } },
+              ])
+            : Promise.resolve([]),
+          Transaction.aggregate([
+            { $match: { eventId: { $in: eventIds }, status: "PENDING", bookingType: "EVENT" } },
+            { $group: { _id: "$eventId", pendingQty: { $sum: "$qty" } } },
+          ]),
         ]);
+
+        bookings.forEach((b) => bookedEventIds.add(b.eventId.toString()));
+        bookingsObj.forEach((b) => bookedMap.set(b._id.toString(), b.bookedQty));
         pendingObj.forEach((b) => pendingMap.set(b._id.toString(), b.pendingQty));
       }
 
@@ -997,18 +1001,31 @@ const getEvents = async (req, res) => {
           const endOfWeek = moment.tz(mappedTz).endOf('isoWeek').toDate();
           startDateConditions.push({ $gte: startOfWeek, $lte: endOfWeek });
           break;
-        case "thisweekend":
-          const tW = moment.tz(mappedTz);
-          const currentDay = tW.day();
-          const SaturdayOffset = currentDay === 0 ? -1 : 6 - currentDay;
-          const startOfWeekendMoment = tW.clone().add(SaturdayOffset, 'days').startOf('day');
-          const startOfWeekend = startOfWeekendMoment.toDate();
-          const endOfWeekend = startOfWeekendMoment.clone().add(1, 'days').endOf('day').toDate();
-          startDateConditions.push({
-            $gte: startOfWeekend,
-            $lte: endOfWeekend,
+        case "thisweekend": {
+          const { ubNow, startDateQuery } = getUlaanbaatarWeekendWindow();
+          startDateConditions.push(startDateQuery);
+          query.$and = query.$and || [];
+          query.$and.push({
+            status: { $nin: [eventStatus.PAST, eventStatus.CANCELLED] },
+            $or: [
+              { isFreeEvent: true },
+              { tickets: { $size: 0 } },
+              { tickets: { $exists: false } },
+              {
+                tickets: {
+                  $elemMatch: {
+                    $or: [
+                      { salesEnd: null },
+                      { salesEnd: { $exists: false } },
+                      { salesEnd: { $gt: ubNow } },
+                    ],
+                  },
+                },
+              },
+            ],
           });
           break;
+        }
         case "thismonth":
           const startOfMonth = moment.tz(mappedTz).startOf('month').toDate();
           const endOfMonth = moment.tz(mappedTz).endOf('month').toDate();
@@ -1730,15 +1747,17 @@ const getEvents = async (req, res) => {
                 : isOrganizerList
                   ? { startDate: 1, endDate: 1 }
                   : { fetcherEvent: -1, isFeatured: -1, startDate: 1, endDate: 1 };
-        events = await Event.find(query)
-          .populate("eventCategory")
-          .populate("createdBy", "firstName lastName profileImage isVerified")
-          .populate("activePromotionPackage")
-          .sort(sortOrder)
-          .skip(skip)
-          .limit(parseInt(limit))
-          .lean();
-        totalCount = await Event.countDocuments(query);
+        [events, totalCount] = await Promise.all([
+          Event.find(query)
+            .populate("eventCategory")
+            .populate("createdBy", "firstName lastName profileImage isVerified")
+            .populate("activePromotionPackage")
+            .sort(sortOrder)
+            .skip(skip)
+            .limit(parseInt(limit))
+            .lean(),
+          Event.countDocuments(query),
+        ]);
       }
       // explorePage non-geo is handled above (isExplorePagePlacement block)
     }
@@ -1804,7 +1823,7 @@ const getEvents = async (req, res) => {
       pendingObj.forEach((b) => pendingMap.set(b._id.toString(), b.pendingQty));
     }
 
-    const formattedEvents = events.map((event) => {
+    let formattedEvents = events.map((event) => {
       const eventIdStr = event._id.toString();
       const bookedQty = bookedMap.get(eventIdStr) || 0;
       const pendingQty = pendingMap.get(eventIdStr) || 0;
@@ -1812,6 +1831,14 @@ const getEvents = async (req, res) => {
       formatted.totalRevenue = revenueMap.get(eventIdStr) || 0;
       return formatted;
     });
+
+    if (filters.includes("thisweekend")) {
+      const preFilterCount = formattedEvents.length;
+      formattedEvents = formattedEvents.filter(
+        (ev) => ev.isFreeEvent || ev.totalTickets === 0 || ev.leftSeats > 0
+      );
+      totalCount = Math.max(0, totalCount - (preFilterCount - formattedEvents.length));
+    }
 
     const responseData = {
       events: formattedEvents,
