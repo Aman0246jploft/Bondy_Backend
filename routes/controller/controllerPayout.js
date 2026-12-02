@@ -70,7 +70,7 @@ const getOrganizerEarnings = async (req, res) => {
 
     const walletHistory = await WalletHistory.find(walletHistoryQuery)
       .populate("payoutId", "status amount paidAt paymentReference adminNote")
-      .populate("transactionId", "status paymentStatus")
+      .populate("transactionId", "status paymentStatus userId")
       .sort({ createdAt: -1 })
       .limit(50); // Limit to last 50 transactions
 
