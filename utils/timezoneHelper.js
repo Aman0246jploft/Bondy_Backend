@@ -71,8 +71,26 @@ const adjustEventDateTime = (dateVal, timeVal, timeZone) => {
   }
 };
 
+const getUlaanbaatarWeekendWindow = () => {
+  const ubNow = moment.tz("Asia/Ulaanbaatar");
+  const fridayStart = ubNow.clone().isoWeekday(5).hour(17).minute(0).second(0).millisecond(0);
+  const mondayEnd = fridayStart.clone().add(3, "days").startOf("day");
+  const nowDate = ubNow.toDate();
+  const hasStartedWindow = ubNow.isSameOrAfter(fridayStart);
+
+  return {
+    ubNow: nowDate,
+    fridayStart: fridayStart.toDate(),
+    mondayEnd: mondayEnd.toDate(),
+    startDateQuery: hasStartedWindow
+      ? { $gt: nowDate, $lt: mondayEnd.toDate() }
+      : { $gte: fridayStart.toDate(), $lt: mondayEnd.toDate() },
+  };
+};
+
 module.exports = {
   formatDateTimeByTimezone,
   adjustEventDateTime,
-  getMappedTimeZone
+  getMappedTimeZone,
+  getUlaanbaatarWeekendWindow
 };
