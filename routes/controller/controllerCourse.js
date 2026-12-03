@@ -413,18 +413,14 @@ const getCourses = async (req, res) => {
     let timeConditions = [];
 
     if (effectiveStartDate || effectiveEndDate) {
-      const cond = {};
+      const startCond = {};
       if (effectiveStartDate) {
         const sMoment = moment.tz(effectiveStartDate, mappedTz);
         const sD = sMoment.isValid()
           ? (String(effectiveStartDate).length <= 10 ? sMoment.startOf("day").toDate() : sMoment.toDate())
           : new Date(effectiveStartDate);
         if (!isNaN(sD.getTime())) {
-          cond.$or = [
-            { endDate: { $gte: sD } },
-            { endDate: null },
-            { endDate: { $exists: false } }
-          ];
+          startCond.$gte = sD;
         }
       }
       if (effectiveEndDate) {
@@ -433,10 +429,10 @@ const getCourses = async (req, res) => {
           ? (String(effectiveEndDate).length <= 10 ? eMoment.endOf("day").toDate() : eMoment.toDate())
           : new Date(effectiveEndDate);
         if (!isNaN(eD.getTime())) {
-          cond.startDate = { $lte: eD };
+          startCond.$lte = eD;
         }
       }
-      if (Object.keys(cond).length > 0) timeConditions.push(cond);
+      if (Object.keys(startCond).length > 0) timeConditions.push({ startDate: startCond });
     }
 
     // Apply Time-based filters
@@ -463,12 +459,7 @@ const getCourses = async (req, res) => {
           const startOfWeek = moment.tz(mappedTz).startOf('isoWeek').toDate();
           const endOfWeek = moment.tz(mappedTz).endOf('isoWeek').toDate();
           timeConditions.push({
-            startDate: { $lte: endOfWeek },
-            $or: [
-              { endDate: { $gte: startOfWeek } },
-              { endDate: null },
-              { endDate: { $exists: false } }
-            ]
+            startDate: { $gte: startOfWeek, $lte: endOfWeek },
           });
           break;
         case "thisweekend": {
