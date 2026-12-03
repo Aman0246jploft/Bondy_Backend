@@ -449,24 +449,14 @@ const getCourses = async (req, res) => {
           const startOfToday = moment.tz(mappedTz).startOf('day').toDate();
           const endOfToday = moment.tz(mappedTz).endOf('day').toDate();
           timeConditions.push({
-            startDate: { $lte: endOfToday },
-            $or: [
-              { endDate: { $gte: startOfToday } },
-              { endDate: null },
-              { endDate: { $exists: false } }
-            ]
+            startDate: { $gte: startOfToday, $lte: endOfToday },
           });
           break;
         case "tomorrow":
           const startOfTomorrow = moment.tz(mappedTz).add(1, 'day').startOf('day').toDate();
           const endOfTomorrow = moment.tz(mappedTz).add(1, 'day').endOf('day').toDate();
           timeConditions.push({
-            startDate: { $lte: endOfTomorrow },
-            $or: [
-              { endDate: { $gte: startOfTomorrow } },
-              { endDate: null },
-              { endDate: { $exists: false } }
-            ]
+            startDate: { $gte: startOfTomorrow, $lte: endOfTomorrow },
           });
           break;
         case "thisweek":
