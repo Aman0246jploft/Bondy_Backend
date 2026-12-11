@@ -647,7 +647,7 @@ const getCourses = async (req, res) => {
       const parsedRadius = Number(radius);
       const safeRadiusKm = Number.isNaN(parsedRadius)
         ? 100
-        : Math.max(1, Math.min(parsedRadius, 500));
+        : Math.max(1, Math.min(parsedRadius, 20000));
       const geoQuery = { ...query };
 
       if (hasBounds) {
